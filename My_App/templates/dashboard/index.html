@@ -1,0 +1,22 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="top">
+    <div>
+        <h1>Admin Dashboard</h1>
+        <p class="muted">Manage website content, media, prayers, events, donations, blog, users, SEO, and theme settings.</p>
+    </div>
+    <a class="btn alt" href="{% url 'cms_sections' %}">Open CMS</a>
+</div>
+
+<div class="grid">
+    {% for title, count, url in cards %}
+        <a class="card" href="{{ url }}" style="text-decoration:none;color:inherit">
+            <div class="muted">{{ title }}</div>
+            {% if count != None %}<div class="metric">{{ count }}</div>{% else %}<div class="metric">Manage</div>{% endif %}
+        </a>
+    {% endfor %}
+</div>
+{% endblock %}

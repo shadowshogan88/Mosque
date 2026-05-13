@@ -1,0 +1,44 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Website CMS{% endblock %}
+
+{% block content %}
+<div class="top">
+    <div>
+        <h1>Website CMS</h1>
+        <p class="muted">Sections are auto-detected from template class/id names. Edit content and visibility in Django Admin.</p>
+    </div>
+    <form method="post" action="{% url 'import_templates' %}">
+        {% csrf_token %}
+        <button class="btn alt" type="submit">Import Template</button>
+    </form>
+</div>
+
+{% for page in pages %}
+    <div class="card" style="margin-bottom:18px">
+        <h2>{{ page.title }}</h2>
+        <p class="muted">{{ page.template_file }} · {{ page.sections.count }} section(s)</p>
+        <table>
+            <thead>
+                <tr><th>Order</th><th>Section Key</th><th>Name</th><th>Visible</th><th>Items</th><th>Edit</th></tr>
+            </thead>
+            <tbody>
+                {% for section in page.sections.all %}
+                    <tr>
+                        <td>{{ section.position }}</td>
+                        <td>{{ section.key }}</td>
+                        <td>{{ section.name }}</td>
+                        <td>{{ section.is_visible }}</td>
+                        <td>{{ section.items.count }}</td>
+                        <td><a href="/admin/My_App/section/{{ section.id }}/change/">Edit</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">No sections imported yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% empty %}
+    <div class="card">No pages found. Use Import Template to load demo content.</div>
+{% endfor %}
+{% endblock %}

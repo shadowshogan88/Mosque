@@ -1,0 +1,45 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}User Dashboard{% endblock %}
+
+{% block content %}
+<div class="top">
+    <div>
+        <h1>User Dashboard</h1>
+        <p class="muted">Profile, donations, events, and notifications.</p>
+    </div>
+    <a class="btn" href="{% url 'logout' %}">Logout</a>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h2>Profile</h2>
+        <p>{{ request.user.get_full_name|default:request.user.username }}</p>
+        <p class="muted">{{ request.user.email }}</p>
+    </div>
+    <div class="card">
+        <h2>Donations</h2>
+        {% for donation in donations %}
+            <p>{{ donation.amount }} {{ donation.currency }} · {{ donation.status }}</p>
+        {% empty %}
+            <p class="muted">No donations yet.</p>
+        {% endfor %}
+    </div>
+    <div class="card">
+        <h2>Events</h2>
+        {% for event in events %}
+            <p>{{ event.title }} · {{ event.start_at|date:"M d, Y" }}</p>
+        {% empty %}
+            <p class="muted">No events available.</p>
+        {% endfor %}
+    </div>
+    <div class="card">
+        <h2>Notifications</h2>
+        {% for notification in notifications %}
+            <p>{{ notification.title }}</p>
+        {% empty %}
+            <p class="muted">No notifications.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

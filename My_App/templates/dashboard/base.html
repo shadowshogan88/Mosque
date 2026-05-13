@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Mosque Dashboard{% endblock %}</title>
+    <style>
+        :root{--bg:#f5f7fb;--card:#fff;--text:#17212b;--muted:#6b7280;--line:#e5e7eb;--brand:#0b2b26;--accent:#fbc50b}
+        *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+        .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}.side{background:var(--brand);color:#fff;padding:28px}
+        .brand{font-size:22px;font-weight:800;margin-bottom:34px}.nav a{display:block;color:#d9e7e3;text-decoration:none;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+        .main{padding:34px}.top{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:24px}
+        .btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}
+        .btn.alt{background:var(--accent);color:#111827}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+        .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(15,23,42,.05)}
+        .metric{font-size:30px;font-weight:800;margin-top:10px}.muted{color:var(--muted)}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
+        th,td{text-align:left;padding:14px;border-bottom:1px solid var(--line)}th{background:#f9fafb}.messages{margin-bottom:18px}.messages div{background:#ecfdf5;border:1px solid #bbf7d0;padding:12px;border-radius:10px}
+        @media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.main{padding:22px}}
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="side">
+        <div class="brand">Mosque CMS</div>
+        <nav class="nav">
+            <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+            <a href="{% url 'cms_sections' %}">Website CMS</a>
+            <a href="/admin/">Django Admin</a>
+            <a href="/">Public Website</a>
+        </nav>
+    </aside>
+    <main class="main">
+        {% if messages %}
+            <div class="messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>
