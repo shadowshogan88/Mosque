@@ -6,6 +6,21 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def load_env_file():
+    env_path = BASE_DIR / '.env'
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        os.environ.setdefault(key.strip().lstrip('\ufeff'), value.strip().strip('"').strip("'"))
+
+
+load_env_file()
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -125,6 +140,25 @@ if (IBADAH_TEMPLATE_DIR / 'assets').exists():
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+ISLAMIC_API_KEY = os.environ.get('ISLAMIC_API_KEY', '')
+ISLAMIC_API_ENDPOINT = os.environ.get(
+    'ISLAMIC_API_ENDPOINT',
+    'https://islamicapi.com/api/v1/prayer-time/',
+)
+ISLAMIC_API_METHOD = os.environ.get('ISLAMIC_API_METHOD', '3')
+ISLAMIC_API_SCHOOL = os.environ.get('ISLAMIC_API_SCHOOL', '1')
+DEFAULT_PRAYER_LAT = float(os.environ.get('DEFAULT_PRAYER_LAT', '23.8103'))
+DEFAULT_PRAYER_LON = float(os.environ.get('DEFAULT_PRAYER_LON', '90.4125'))
+DEFAULT_PRAYER_TIMEZONE = os.environ.get('DEFAULT_PRAYER_TIMEZONE', 'Asia/Dhaka')
+PRAYER_CACHE_TIMEOUT = int(os.environ.get('PRAYER_CACHE_TIMEOUT', '600'))
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'mosque-management-cache',
+    }
+}
 
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/account/dashboard/'

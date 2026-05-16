@@ -5,7 +5,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
@@ -23,7 +23,8 @@ from My_App.models import (
     SiteSetting,
     UserNotification,
 )
-from My_App.services.importer import import_all_templates, page_slug_for_file, template_path
+from My_App.services.importer import import_all_templates, template_path
+from My_App.services.prayer_api import get_daily_prayer_times
 from My_App.services.renderer import render_public_html
 
 
@@ -106,6 +107,16 @@ def contact_submit(request):
     )
     messages.success(request, "Message sent.")
     return redirect(request.POST.get("next") or "home")
+
+
+def prayer_times_api(request):
+    data = get_daily_prayer_times(
+        lat=request.GET.get("lat"),
+        lon=request.GET.get("lon"),
+        method=request.GET.get("method"),
+        school=request.GET.get("school"),
+    )
+    return JsonResponse(data)
 
 
 def _wire_contact_form(rendered_html, request):

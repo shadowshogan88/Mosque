@@ -294,6 +294,10 @@ def _seed_settings():
         ("theme-secondary-color", "theme", "Secondary color", "#0b2b26"),
         ("contact-phone", "contact", "Phone", "+254 (98) 2156 213"),
         ("contact-email", "contact", "Email", "username@domain.com"),
+        ("jummah-time", "prayer", "Jummah time", "01:10 PM"),
+        ("prayer-section-title", "prayer", "Prayer section title", ""),
+        ("prayer-section-subtitle", "prayer", "Prayer section subtitle", ""),
+        ("prayer-section-image", "prayer", "Prayer section image", ""),
     ]
     for key, group, label, value in defaults:
         SiteSetting.objects.get_or_create(
