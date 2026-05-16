@@ -289,7 +289,7 @@ def import_all_templates(force: bool = False) -> list[Page]:
 
 def _seed_settings():
     defaults = [
-        ("site-name", "general", "Site name", "Ibadah Mosque"),
+        ("site-name", "general", "Site name", "SynckBD Mosque"),
         ("theme-primary-color", "theme", "Primary color", "#fbc50b"),
         ("theme-secondary-color", "theme", "Secondary color", "#0b2b26"),
         ("contact-phone", "contact", "Phone", "+254 (98) 2156 213"),

@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from html import escape
 from pathlib import Path
 
@@ -33,7 +34,31 @@ def render_public_html(template_file: str) -> tuple[Page | None, str]:
     html = _rewrite_template_assets(html)
     html = _inject_theme(html)
     html = _inject_prayer_runtime(html)
+    html = _apply_branding(html)
     return page, html
+
+
+def _apply_branding(html: str) -> str:
+    brand = "SynckBD"
+    current_year = date.today().year
+
+    html = html.replace("Ibadah", brand)
+    html = html.replace("Ibadat", brand)
+
+    def _copyright_repl(match: re.Match) -> str:
+        prefix = match.group("prefix")
+        link_open = match.group("link_open") or ""
+        link_close = match.group("link_close") or ""
+        suffix = match.group("suffix") or ""
+        return f"{prefix}{link_open}<b>{brand}</b>{link_close} {current_year}{suffix}"
+
+    html = re.sub(
+        r"(?P<prefix>Copyright\s+©\s*)(?P<link_open><a\b[^>]*>)?\s*(?:<b>)?\s*(?:Ibadah|Ibadat|SynckBD)\s*(?:</b>)?\s*(?P<link_close></a>)?\s*(?:20\d{2})?(?P<suffix>\s*\.\s*All rights reserved\.)",
+        _copyright_repl,
+        html,
+        flags=re.IGNORECASE,
+    )
+    return html
 
 
 def _apply_homepage_layout_overrides(html: str, page: Page) -> str:

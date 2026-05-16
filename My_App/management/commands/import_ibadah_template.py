@@ -4,7 +4,7 @@ from My_App.services.importer import import_all_templates, import_template_file
 
 
 class Command(BaseCommand):
-    help = "Import Ibadah HTML template sections and demo content into the CMS."
+    help = "Import SynckBD HTML template sections and demo content into the CMS."
 
     def add_arguments(self, parser):
         parser.add_argument("--file", dest="template_file", help="Import one HTML file, for example index.html.")
