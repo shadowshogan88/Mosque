@@ -130,13 +130,11 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 IBADAH_TEMPLATE_DIR = Path(
     os.environ.get(
         'IBADAH_TEMPLATE_DIR',
-        r'C:\My Web Sites\Mosjid\winsfolio.net\html\ibadah',
+        str(BASE_DIR / 'My_App' / 'templates' / 'ibadah'),
     )
 )
 
 STATICFILES_DIRS = []
-if (IBADAH_TEMPLATE_DIR / 'assets').exists():
-    STATICFILES_DIRS.append(('ibadah', IBADAH_TEMPLATE_DIR / 'assets'))
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
