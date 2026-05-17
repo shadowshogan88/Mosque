@@ -700,8 +700,7 @@ def _inject_prayer_runtime(html: str) -> str:
         renderScheduleTable(data || fallbackData);
         renderHeroSchedule(data || fallbackData);
         if (root) {
-            const meta = document.querySelector(".prayer-live-meta");
-            if (meta) meta.remove();
+            renderMeta(root, data || fallbackData);
             renderFastingCard(root, data || fallbackData);
         }
     }
