@@ -144,6 +144,10 @@ ISLAMIC_API_ENDPOINT = os.environ.get(
     'ISLAMIC_API_ENDPOINT',
     'https://islamicapi.com/api/v1/prayer-time/',
 )
+ISLAMIC_FASTING_ENDPOINT = os.environ.get(
+    'ISLAMIC_FASTING_ENDPOINT',
+    'https://islamicapi.com/api/v1/fasting/',
+)
 ISLAMIC_API_METHOD = os.environ.get('ISLAMIC_API_METHOD', '3')
 ISLAMIC_API_SCHOOL = os.environ.get('ISLAMIC_API_SCHOOL', '1')
 DEFAULT_PRAYER_LAT = float(os.environ.get('DEFAULT_PRAYER_LAT', '23.8103'))

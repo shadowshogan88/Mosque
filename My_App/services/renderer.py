@@ -31,6 +31,7 @@ def render_public_html(template_file: str) -> tuple[Page | None, str]:
     html = _remove_plan_visit(html)
     html = _apply_seo(html, page)
     html = _inject_prayer_cms_heading(html)
+    html = _inject_fasting_countdown_card(html)
     html = _rewrite_template_assets(html)
     html = _inject_theme(html)
     html = _inject_prayer_runtime(html)
@@ -442,6 +443,52 @@ def _inject_prayer_cms_heading(html: str) -> str:
     return html.replace('<div class="namaz-timing">', "".join(parts) + '\n            <div class="namaz-timing">', 1)
 
 
+def _inject_fasting_countdown_card(html: str) -> str:
+    if '<div class="namaz-timing">' not in html or 'data-fasting-card' in html:
+        return html
+    card = '''
+                <div class="namaz-time fasting-countdown-card" data-fasting-card>
+                <div>
+                    <span class="fasting-label" data-fasting-next-label>Next: Iftar</span>
+                    <h3 data-fasting-countdown>Loading fasting time...</h3>
+                </div>
+                <div class="fasting-progress">
+                    <div class="fasting-progress-track">
+                        <span data-fasting-progress-bar></span>
+                    </div>
+                    <div class="fasting-progress-times">
+                        <small>Sunrise <b data-fasting-sunrise>--</b></small>
+                        <small>Sunset <b data-fasting-sunset>--</b></small>
+                    </div>
+                </div>
+            </div>
+'''
+    section_start = html.find('<div class="namaz-timing">')
+    if section_start == -1:
+        return html
+    section_end = html.find("</section>", section_start)
+    if section_end == -1:
+        return html
+
+    block = html[section_start:section_end]
+    card_starts = [
+        section_start + match.start()
+        for match in re.finditer(
+            r'<div\b[^>]*class=["\'][^"\']*\bnamaz-time\b[^"\']*["\'][^>]*>',
+            block,
+            flags=re.IGNORECASE,
+        )
+    ]
+    if len(card_starts) < 6:
+        return html
+    replace_start = card_starts[3]
+    replace_end = html.find("</div>", card_starts[5])
+    if replace_end == -1:
+        return html
+    replace_end += len("</div>")
+    return html[:replace_start] + card + html[replace_end:]
+
+
 def _inject_prayer_runtime(html: str) -> str:
     if "namaz-timing" not in html or "prayer-runtime-script" in html:
         return html
@@ -453,12 +500,22 @@ def _inject_prayer_runtime(html: str) -> str:
         date: new Date().toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" }),
         hijri_date: "",
         times: { Fajr: "4:00 AM", Dhuhr: "12:00 PM", Asr: "3:30 PM", Maghrib: "6:30 PM", Isha: "8:00 PM" },
+        sun_times: { Sunrise: "5:15 AM", Sunset: "6:30 PM" },
         jummah_time: "01:10 PM",
         current_prayer: "",
         next_prayer: "",
-        next_prayer_at: ""
+        next_prayer_at: "",
+        fasting: {
+            times: { Sehri: "4:00 AM", Iftar: "6:30 PM" },
+            sun_times: { Sunrise: "5:15 AM", Sunset: "6:30 PM" },
+            next_event: "Iftar",
+            next_event_at: "",
+            progress_start_at: "",
+            progress_end_at: ""
+        }
     };
-    let countdownTimer = null;
+    let fastingCountdownTimer = null;
+    let fastingProgressTimer = null;
 
     function normalizeLabel(value) {
         return (value || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -475,31 +532,47 @@ def _inject_prayer_runtime(html: str) -> str:
         if (!document.getElementById("prayer-runtime-style")) {
             const style = document.createElement("style");
             style.id = "prayer-runtime-style";
-            style.textContent = ".prayer-live-meta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:20px}.prayer-live-meta span{font-weight:700}";
+            style.textContent = ".prayer-live-meta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:20px}.prayer-live-meta span{font-weight:700}.namaz-timing .fasting-countdown-card{width:49%!important;flex:0 0 49%!important;min-height:230px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px!important;border-radius:8px!important;border:0!important;background:#0b2b26!important;background-image:none!important;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.12);overflow:visible!important;margin-left:0}.namaz-timing .fasting-countdown-card:before,.namaz-timing .fasting-countdown-card:after{display:none!important}.namaz-timing .fasting-countdown-card h3{margin:8px 0 0;color:#fff!important;font-size:32px;line-height:1.25}.namaz-timing .fasting-countdown-card:hover h3,.namaz-timing .fasting-countdown-card:hover h4,.namaz-timing .fasting-countdown-card:hover h5{color:#fff!important}.fasting-label{display:block;color:#fbc50b;font-weight:700}.fasting-progress{min-width:280px;flex:0 0 42%}.fasting-progress-track{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}.fasting-progress-track span{display:block;width:0;height:100%;border-radius:999px;background:#fbc50b;transition:width .4s ease}.fasting-progress-times{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:#fff}.fasting-progress-times small{font-weight:600}.fasting-progress-times b{color:#fbc50b}@media(max-width:1199px){.namaz-timing .fasting-countdown-card{width:66%!important;flex-basis:66%!important}}@media(max-width:991px){.namaz-timing .fasting-countdown-card{width:100%!important;flex-basis:100%!important}}@media(max-width:767px){.namaz-timing .fasting-countdown-card{display:block;min-height:0;padding:22px!important}.namaz-timing .fasting-countdown-card h3{font-size:24px}.fasting-progress{min-width:0;margin-top:18px}}";
             document.head.appendChild(style);
         }
         return meta;
     }
 
-    function setCardTime(card, time) {
+    function ensureFastingCard(root) {
+        let card = document.querySelector("[data-fasting-card]");
+        if (card) return card;
+        card = document.createElement("div");
+        card.className = "namaz-time fasting-countdown-card";
+        card.setAttribute("data-fasting-card", "");
+        card.innerHTML = '<div><span class="fasting-label" data-fasting-next-label>Next: Iftar</span><h3 data-fasting-countdown>Loading fasting time...</h3></div><div class="fasting-progress"><div class="fasting-progress-track"><span data-fasting-progress-bar></span></div><div class="fasting-progress-times"><small>Sunrise <b data-fasting-sunrise>--</b></small><small>Sunset <b data-fasting-sunset>--</b></small></div></div>';
+        root.appendChild(card);
+        return card;
+    }
+
+    function setCardTime(card, time, showIqamah) {
         const h5 = card.querySelector("h5");
         if (!h5 || !time) return;
         while (h5.firstChild) h5.removeChild(h5.firstChild);
         h5.appendChild(document.createTextNode(time));
+        if (!showIqamah) return;
         const span = document.createElement("span");
         span.textContent = "Iqamah:" + time;
         h5.appendChild(span);
     }
 
     function renderPrayerCards(data) {
-        const map = { fajr: "Fajr", zuhr: "Dhuhr", dhuhr: "Dhuhr", asr: "Asr", magrib: "Maghrib", maghrib: "Maghrib", isha: "Isha", jummah: "Jummah" };
-        document.querySelectorAll(".namaz-timing .namaz-time").forEach(function (card) {
+        const fasting = data.fasting || fallbackData.fasting;
+        const fastingCards = [
+            { label: "Sehri", time: fasting.times && fasting.times.Sehri },
+            { label: "Sunrise", time: fasting.sun_times && fasting.sun_times.Sunrise },
+            { label: "Iftar", time: fasting.times && fasting.times.Iftar }
+        ];
+        document.querySelectorAll(".namaz-timing .namaz-time:not(.fasting-countdown-card)").forEach(function (card, index) {
             const heading = card.querySelector("h4");
-            const key = map[normalizeLabel(heading ? heading.textContent : "")];
-            if (!key) return;
-            if (heading) heading.textContent = key;
-            const value = key === "Jummah" ? data.jummah_time : data.times[key];
-            setCardTime(card, value);
+            const fastingCard = fastingCards[index];
+            if (!fastingCard) return;
+            if (heading) heading.textContent = fastingCard.label;
+            setCardTime(card, fastingCard.time, false);
         });
     }
 
@@ -541,13 +614,17 @@ def _inject_prayer_runtime(html: str) -> str:
         startCountdown(meta.querySelector("[data-prayer-countdown]"), data, true);
     }
 
-    function formatCountdown(diff) {
-        const totalMinutes = Math.max(0, Math.floor(diff / 60000));
+    function formatCountdown(diff, includeSeconds) {
+        const totalSeconds = Math.max(0, Math.floor(diff / 1000));
+        const totalMinutes = Math.floor(totalSeconds / 60);
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
+        const seconds = totalSeconds % 60;
         const hourLabel = hours === 1 ? "Hour" : "Hours";
         const minuteLabel = minutes === 1 ? "Minute" : "Minutes";
-        return hours + " " + hourLabel + " " + minutes + " " + minuteLabel;
+        if (!includeSeconds) return hours + " " + hourLabel + " " + minutes + " " + minuteLabel;
+        const secondLabel = seconds === 1 ? "Second" : "Seconds";
+        return String(hours).padStart(2, "0") + " " + hourLabel + " " + String(minutes).padStart(2, "0") + " " + minuteLabel + " " + String(seconds).padStart(2, "0") + " " + secondLabel;
     }
 
     function startCountdown(targetEl, data, includePrayer) {
@@ -565,20 +642,68 @@ def _inject_prayer_runtime(html: str) -> str:
                 setTimeout(loadPrayerTimes, 3000);
                 return;
             }
-            const countdown = formatCountdown(diff);
+            const countdown = formatCountdown(diff, false);
             targetEl.textContent = includePrayer ? data.next_prayer + " Jama\u2019ah: " + countdown : countdown;
         }
         tick();
         targetEl.dataset.prayerTimer = setInterval(tick, 1000);
     }
 
+    function renderFastingCard(root, data) {
+        const fasting = (data && data.fasting) || fallbackData.fasting;
+        const card = ensureFastingCard(root);
+        const label = card.querySelector("[data-fasting-next-label]");
+        const countdownEl = card.querySelector("[data-fasting-countdown]");
+        const sunriseEl = card.querySelector("[data-fasting-sunrise]");
+        const sunsetEl = card.querySelector("[data-fasting-sunset]");
+        const bar = card.querySelector("[data-fasting-progress-bar]");
+        if (label) label.textContent = "Next: " + (fasting.next_event || "Iftar");
+        if (sunriseEl) sunriseEl.textContent = (fasting.sun_times && fasting.sun_times.Sunrise) || "--";
+        if (sunsetEl) sunsetEl.textContent = (fasting.sun_times && fasting.sun_times.Sunset) || "--";
+        if (fastingCountdownTimer) clearInterval(fastingCountdownTimer);
+        if (fastingProgressTimer) clearInterval(fastingProgressTimer);
+
+        function tickCountdown() {
+            const targetTime = fasting.next_event_at ? new Date(fasting.next_event_at).getTime() : NaN;
+            if (!countdownEl || !targetTime) {
+                if (countdownEl) countdownEl.textContent = "Waiting for fasting time...";
+                return;
+            }
+            const diff = targetTime - Date.now();
+            if (diff <= 0) {
+                countdownEl.textContent = "Updating fasting time...";
+                clearInterval(fastingCountdownTimer);
+                setTimeout(loadPrayerTimes, 3000);
+                return;
+            }
+            countdownEl.textContent = formatCountdown(diff, true);
+        }
+
+        function tickProgress() {
+            const start = fasting.progress_start_at ? new Date(fasting.progress_start_at).getTime() : NaN;
+            const end = fasting.progress_end_at ? new Date(fasting.progress_end_at).getTime() : NaN;
+            if (!bar || !start || !end || end <= start) return;
+            const percent = Math.max(0, Math.min(100, ((Date.now() - start) / (end - start)) * 100));
+            bar.style.width = percent.toFixed(2) + "%";
+        }
+
+        tickCountdown();
+        tickProgress();
+        fastingCountdownTimer = setInterval(tickCountdown, 1000);
+        fastingProgressTimer = setInterval(tickProgress, 1000);
+    }
+
     function render(data) {
-        const root = document.querySelector(".namaz-timing, .namaz-timing-schedule");
-        if (!root) return;
+        const root = document.querySelector(".namaz-timing");
+        if (!root && !document.querySelector(".namaz-timing-schedule")) return;
         renderPrayerCards(data || fallbackData);
         renderScheduleTable(data || fallbackData);
         renderHeroSchedule(data || fallbackData);
-        if (root.classList.contains("namaz-timing")) renderMeta(root, data || fallbackData);
+        if (root) {
+            const meta = document.querySelector(".prayer-live-meta");
+            if (meta) meta.remove();
+            renderFastingCard(root, data || fallbackData);
+        }
     }
 
     function fetchPrayerTimes(location) {
