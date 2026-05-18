@@ -165,6 +165,10 @@ CACHES = {
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/account/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
-EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND') or os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.console.EmailBackend',
+)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@mosque.local')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

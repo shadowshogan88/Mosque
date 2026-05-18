@@ -1,10 +1,10 @@
 import re
+from functools import wraps
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -95,7 +95,19 @@ def account_logout(request):
     return redirect("home")
 
 
-@staff_member_required
+def admin_required(view_func):
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_staff:
+            messages.error(request, "You do not have access to the admin dashboard.")
+            return redirect("user_dashboard")
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+@admin_required
 def admin_dashboard(request):
     cards = [
         ("Website CMS", Section.objects.count(), reverse("cms_sections")),
@@ -112,13 +124,13 @@ def admin_dashboard(request):
     return render(request, "dashboard/index.html", {"cards": cards})
 
 
-@staff_member_required
+@admin_required
 def cms_sections(request):
     pages = Page.objects.prefetch_related("sections").order_by("slug")
     return render(request, "dashboard/cms_sections.html", {"pages": pages})
 
 
-@staff_member_required
+@admin_required
 @require_POST
 def import_templates(request):
     imported = import_all_templates(force=request.POST.get("force") == "1")
@@ -244,8 +256,13 @@ def _wire_account_menu(rendered_html, request):
 
 def _account_menu_html(request):
     icon = (
-        '<svg height="24" viewBox="0 0 24 24" width="24" aria-hidden="true" '
-        'xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>'
+        '<svg height="22" viewBox="0 0 24 24" width="22" aria-hidden="true" fill="none" '
+        'xmlns="http://www.w3.org/2000/svg">'
+        '<path d="M20 21a8 8 0 0 0-16 0" stroke="currentColor" stroke-width="1.9" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" stroke="currentColor" '
+        'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+        '</svg>'
     )
     next_query = urlencode({"next": request.get_full_path()})
     login_url = f"{reverse('login')}?{next_query}"
@@ -258,13 +275,13 @@ def _account_menu_html(request):
 
     user = request.user
     display_name = escape(user.get_full_name() or user.get_username())
-    initial = escape((user.get_full_name() or user.get_username() or "U")[:1].upper())
     csrf = get_token(request)
     if user.is_staff:
         items = [
             ("Admin Dashboard", reverse("admin_dashboard")),
             ("Website CMS", reverse("cms_sections")),
             ("Users", "/admin/auth/user/"),
+            ("Settings", _admin_url(SiteSetting)),
         ]
     else:
         items = [
@@ -276,7 +293,7 @@ def _account_menu_html(request):
     return (
         '<div class="header-account">'
         f'<button type="button" class="account-trigger account-trigger-button" aria-label="Account menu">'
-        f'<span class="account-avatar">{initial}</span></button>'
+        f'{icon}</button>'
         '<div class="account-dropdown">'
         f'<div class="account-dropdown-user">{display_name}</div>'
         f"{links}"
@@ -292,7 +309,7 @@ def _account_menu_html(request):
 def _account_menu_style():
     return """
 <style id="account-menu-style">
-.header-account{position:relative;margin-left:14px}.account-trigger{width:44px!important;height:44px!important;min-width:44px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:#fff;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important;color:#0b2b26!important;box-shadow:0 8px 22px rgba(15,23,42,.08);transition:.2s ease;text-decoration:none}.account-trigger:hover,.account-trigger:focus{background:#fbc50b;color:#111!important;transform:translateY(-1px)}.account-trigger svg{display:block;width:22px;height:22px;fill:currentColor!important;flex:0 0 auto}.account-trigger svg path{fill:currentColor!important}.account-trigger-button{cursor:pointer}.account-avatar{width:28px;height:28px;border-radius:50%;background:#0b2b26;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;line-height:1}.account-dropdown{position:absolute;right:0;top:calc(100% + 12px);min-width:210px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 18px 45px rgba(15,23,42,.16);padding:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:.18s ease;z-index:50}.header-account:hover .account-dropdown,.header-account:focus-within .account-dropdown{opacity:1;visibility:visible;transform:translateY(0)}.account-dropdown:before{content:"";position:absolute;top:-9px;right:16px;width:18px;height:18px;background:#fff;transform:rotate(45deg);border-left:1px solid rgba(0,0,0,.08);border-top:1px solid rgba(0,0,0,.08)}.account-dropdown-user{font-weight:800;color:#0b2b26;padding:9px 10px;border-bottom:1px solid #eef0f2;margin-bottom:6px}.account-dropdown a,.account-dropdown button{display:block;width:100%;padding:10px;border:0;background:transparent;color:#17212b;text-align:left;text-decoration:none;font-weight:700;border-radius:6px}.account-dropdown a:hover,.account-dropdown button:hover{background:#f6f7f8;color:#0b2b26}.account-dropdown form{margin:0}@media(max-width:991px){.account-dropdown{right:auto;left:0}}
+.header-account{position:relative;margin-left:40px;padding-left:20px;border-left:1px solid #fff;display:flex;align-items:center}.account-trigger{background:transparent;border:0;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important;color:#fff!important;transition:color .2s ease,opacity .2s ease;text-decoration:none}.account-trigger:hover,.account-trigger:focus{color:#fbc50b!important;outline:none}.account-trigger svg{display:block;width:22px;height:22px;fill:none!important;flex:0 0 auto}.account-trigger svg path{fill:none!important}.account-trigger-button{cursor:pointer}.account-dropdown{position:absolute;right:0;top:calc(100% + 14px);min-width:210px;background:#fff;border:1px solid rgba(11,43,38,.12);border-radius:8px;box-shadow:0 18px 45px rgba(15,23,42,.16);padding:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease,visibility .18s ease;z-index:50}.header-account:hover .account-dropdown,.header-account:focus-within .account-dropdown{opacity:1;visibility:visible;transform:translateY(0)}.account-dropdown-user{font-weight:800;color:#0b2b26;padding:9px 10px;border-bottom:1px solid #eef0f2;margin-bottom:6px}.account-dropdown a,.account-dropdown button{display:block;width:100%;padding:10px;border:0;background:transparent;color:#17212b;text-align:left;text-decoration:none;font-weight:700;border-radius:6px}.account-dropdown a:hover,.account-dropdown button:hover{background:#f6f7f8;color:#0b2b26}.account-dropdown form{margin:0}header.two .header-account{border-color:#e1e0e0}header.two .account-trigger{color:#000!important}@media(max-width:991px){.header-account{margin-left:22px;padding-left:16px}.account-dropdown{right:auto;left:0}}
 </style>"""
 
 

@@ -4,24 +4,66 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Account{% endblock %}</title>
+    <title>{% block title %}Account{% endblock %} - Mosque Management</title>
     <link rel="icon" href="{% static 'ibadah/img/favicon.png' %}">
     <link rel="stylesheet" href="{% static 'ibadah/css/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'ibadah/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'ibadah/css/responsive.css' %}">
     <style>
-        body{background:#f5f7f5;color:#17212b}.auth-shell{min-height:100vh;display:grid;place-items:center;padding:28px;background:linear-gradient(135deg,rgba(11,43,38,.94),rgba(11,43,38,.78)),url("{% static 'ibadah/img/hero-img.jpg' %}") center/cover}.auth-card{width:min(100%,470px);background:#fff;border-radius:8px;padding:34px;box-shadow:0 22px 70px rgba(0,0,0,.22)}.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.auth-brand img{height:44px}.auth-card h1{font-size:32px;margin:0 0 8px}.auth-card p{color:#6b7280}.auth-field{margin-bottom:14px}.auth-field label{font-weight:700;margin-bottom:6px}.auth-field input{width:100%;height:48px;border:1px solid #ced4da;border-radius:6px;padding:10px 12px}.auth-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 20px}.auth-card .btn{width:100%;border:0}.auth-links{display:flex;justify-content:space-between;gap:12px;margin-top:18px}.auth-errors{background:#fff5f5;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px 12px;margin-bottom:14px}.form-control{height:48px;border-radius:6px}.form-check-input{margin-top:.35em;width:auto!important;height:auto!important}@media(max-width:575px){.auth-card{padding:24px}.auth-actions,.auth-links{display:block}.auth-actions a,.auth-links a{display:inline-block;margin-top:10px}}
+        :root{--auth-brand:#0b2b26;--auth-accent:#fbc50b;--auth-text:#17211f;--auth-muted:#66736f;--auth-line:#e5ece9;--auth-bg:#f5f8f6}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;background:var(--auth-bg);color:var(--auth-text);font-family:Inter,Segoe UI,Arial,sans-serif}
+        .auth-page{min-height:100vh;display:grid;grid-template-columns:minmax(320px,.92fr) minmax(320px,1fr)}
+        .auth-visual{position:relative;overflow:hidden;background:var(--auth-brand);color:#fff;padding:clamp(30px,5vw,68px);display:flex;align-items:center}
+        .auth-visual:before{content:"";position:absolute;inset:0;background:url("{% static 'ibadah/img/hero-img-back-1.jpg' %}") center/cover no-repeat;opacity:.22}
+        .auth-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,43,38,.72),rgba(11,43,38,.94))}
+        .auth-copy{position:relative;z-index:1;max-width:480px}
+        .auth-logo{max-width:174px;margin-bottom:34px}
+        .auth-copy h1{color:#fff;font-size:clamp(34px,4vw,54px);line-height:1.08;margin:0 0 18px}
+        .auth-copy p{color:rgba(255,255,255,.86);font-size:17px;line-height:1.8;margin:0}
+        .auth-shell{display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vw,64px)}
+        .auth-card{width:100%;max-width:470px;background:#fff;border:1px solid var(--auth-line);border-radius:8px;padding:clamp(24px,4vw,38px);box-shadow:0 18px 50px rgba(11,43,38,.08)}
+        .auth-brand{display:inline-flex;align-items:center;margin-bottom:22px}
+        .auth-brand img{max-width:156px}
+        .auth-card h1{font-size:30px;line-height:1.2;margin:0 0 8px;color:var(--auth-text)}
+        .auth-card p{margin:0 0 24px;color:var(--auth-muted);line-height:1.65}
+        .auth-field{margin-bottom:15px}
+        .auth-field label{display:block;margin-bottom:7px;font-size:14px;font-weight:700;color:var(--auth-text)}
+        .auth-field input,.form-control{width:100%;height:48px;border:1px solid var(--auth-line);border-radius:6px;background:#fbfdfc;padding:0 14px;color:var(--auth-text);outline:none;transition:border-color .18s ease,box-shadow .18s ease}
+        .auth-field input:focus,.form-control:focus{border-color:var(--auth-brand);box-shadow:0 0 0 3px rgba(11,43,38,.1)}
+        .auth-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 20px}
+        .form-check{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--auth-muted);font-weight:700}
+        .form-check-input{width:16px!important;height:16px!important;margin:0;accent-color:var(--auth-brand)}
+        .auth-card a{color:var(--auth-brand);font-weight:800;text-decoration:none}
+        .auth-card a:hover{color:var(--auth-accent)}
+        .auth-card .btn{width:100%;height:50px;border:0;border-radius:6px;background:var(--auth-brand);color:#fff;font-weight:800;cursor:pointer;transition:background-color .18s ease,transform .18s ease}
+        .auth-card .btn:hover{background:#123a33;transform:translateY(-1px)}
+        .auth-links{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:var(--auth-muted)}
+        .auth-errors{background:#fff5f5;border:1px solid #fecaca;color:#991b1b;border-radius:6px;padding:10px 12px;margin-bottom:14px}
+        .errorlist{margin:7px 0 0;padding:0;list-style:none;color:#991b1b;font-size:13px}
+        @media(max-width:900px){.auth-page{grid-template-columns:1fr}.auth-visual{min-height:310px}.auth-shell{align-items:flex-start}}
+        @media(max-width:560px){.auth-visual{min-height:260px;padding:28px}.auth-logo{max-width:142px;margin-bottom:22px}.auth-card{padding:24px}.auth-actions,.auth-links{align-items:flex-start;flex-direction:column}}
     </style>
 </head>
 <body>
-    <main class="auth-shell">
-        <section class="auth-card">
-            <a class="auth-brand" href="{% url 'home' %}">
-                <img src="{% static 'ibadah/img/logo.png' %}" alt="Logo">
-            </a>
-            {% if messages %}
-                {% for message in messages %}<div class="auth-errors">{{ message }}</div>{% endfor %}
-            {% endif %}
-            {% block content %}{% endblock %}
+    <main class="auth-page">
+        <section class="auth-visual" aria-label="Mosque welcome">
+            <div class="auth-copy">
+                <img class="auth-logo" src="{% static 'ibadah/img/logo.png' %}" alt="Mosque logo">
+                <h1>{% block hero_title %}Welcome back{% endblock %}</h1>
+                <p>{% block hero_text %}"Indeed, Allah is with the patient." &mdash; Qur'an{% endblock %}</p>
+            </div>
+        </section>
+        <section class="auth-shell">
+            <div class="auth-card">
+                <a class="auth-brand" href="{% url 'home' %}">
+                    <img src="{% static 'ibadah/img/logo.png' %}" alt="Logo">
+                </a>
+                {% if messages %}
+                    {% for message in messages %}<div class="auth-errors">{{ message }}</div>{% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
         </section>
     </main>
 </body>
