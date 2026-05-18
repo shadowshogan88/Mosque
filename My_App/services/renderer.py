@@ -437,7 +437,7 @@ def _inject_prayer_cms_heading(html: str) -> str:
 
     parts = ['<div class="heading">']
     parts.append(f'<img src="{escape(image, quote=True)}" alt="icon">')
-    parts.append(f"<p>{escape(subtitle)}</p>")
+    parts.append(f'<p data-prayer-heading-date>{escape(subtitle)}</p>')
     parts.append(f"<h2>{escape(title)}</h2>")
     parts.append("</div>")
     return html.replace('<div class="namaz-timing">', "".join(parts) + '\n            <div class="namaz-timing">', 1)
@@ -490,7 +490,7 @@ def _inject_fasting_countdown_card(html: str) -> str:
 
 
 def _inject_prayer_runtime(html: str) -> str:
-    if "namaz-timing" not in html or "prayer-runtime-script" in html:
+    if ("namaz-timing" not in html and "Sunrise At" not in html) or "prayer-runtime-script" in html:
         return html
     script = r'''
 <script id="prayer-runtime-script">
@@ -521,24 +521,16 @@ def _inject_prayer_runtime(html: str) -> str:
         return (value || "").toLowerCase().replace(/[^a-z]/g, "");
     }
 
-    function ensureMeta(root) {
-        let meta = document.querySelector(".prayer-live-meta");
-        if (meta) return meta;
-        meta = document.createElement("div");
-        meta.className = "prayer-live-meta";
-        meta.innerHTML = '<span data-prayer-date>Loading prayer times...</span><span data-current-prayer></span><span data-prayer-countdown></span>';
-        root.parentNode.insertBefore(meta, root);
-
-        if (!document.getElementById("prayer-runtime-style")) {
-            const style = document.createElement("style");
-            style.id = "prayer-runtime-style";
-            style.textContent = ".prayer-live-meta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:20px}.prayer-live-meta span{font-weight:700}.namaz-timing .fasting-countdown-card{width:49%!important;flex:0 0 49%!important;min-height:230px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px!important;border-radius:8px!important;border:0!important;background:#0b2b26!important;background-image:none!important;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.12);overflow:visible!important;margin-left:0}.namaz-timing .fasting-countdown-card:before,.namaz-timing .fasting-countdown-card:after{display:none!important}.namaz-timing .fasting-countdown-card h3{margin:8px 0 0;color:#fff!important;font-size:32px;line-height:1.25}.namaz-timing .fasting-countdown-card:hover h3,.namaz-timing .fasting-countdown-card:hover h4,.namaz-timing .fasting-countdown-card:hover h5{color:#fff!important}.fasting-label{display:block;color:#fbc50b;font-weight:700}.fasting-progress{min-width:280px;flex:0 0 42%}.fasting-progress-track{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}.fasting-progress-track span{display:block;width:0;height:100%;border-radius:999px;background:#fbc50b;transition:width .4s ease}.fasting-progress-times{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:#fff}.fasting-progress-times small{font-weight:600}.fasting-progress-times b{color:#fbc50b}@media(max-width:1199px){.namaz-timing .fasting-countdown-card{width:66%!important;flex-basis:66%!important}}@media(max-width:991px){.namaz-timing .fasting-countdown-card{width:100%!important;flex-basis:100%!important}}@media(max-width:767px){.namaz-timing .fasting-countdown-card{display:block;min-height:0;padding:22px!important}.namaz-timing .fasting-countdown-card h3{font-size:24px}.fasting-progress{min-width:0;margin-top:18px}}";
-            document.head.appendChild(style);
-        }
-        return meta;
+    function ensureRuntimeStyle() {
+        if (document.getElementById("prayer-runtime-style")) return;
+        const style = document.createElement("style");
+        style.id = "prayer-runtime-style";
+        style.textContent = ".namaz-timing .fasting-countdown-card{width:49%!important;flex:0 0 49%!important;min-height:230px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px!important;border-radius:8px!important;border:0!important;background:#0b2b26!important;background-image:none!important;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.12);overflow:visible!important;margin-left:0}.namaz-timing .fasting-countdown-card:before,.namaz-timing .fasting-countdown-card:after{display:none!important}.namaz-timing .fasting-countdown-card h3{margin:8px 0 0;color:#fff!important;font-size:32px;line-height:1.25}.namaz-timing .fasting-countdown-card:hover h3,.namaz-timing .fasting-countdown-card:hover h4,.namaz-timing .fasting-countdown-card:hover h5{color:#fff!important}.fasting-label{display:block;color:#fbc50b;font-weight:700}.fasting-progress{min-width:280px;flex:0 0 42%}.fasting-progress-track{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}.fasting-progress-track span{display:block;width:0;height:100%;border-radius:999px;background:#fbc50b;transition:width .4s ease}.fasting-progress-times{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:#fff}.fasting-progress-times small{font-weight:600}.fasting-progress-times b{color:#fbc50b}@media(max-width:1199px){.namaz-timing .fasting-countdown-card{width:66%!important;flex-basis:66%!important}}@media(max-width:991px){.namaz-timing .fasting-countdown-card{width:100%!important;flex-basis:100%!important}}@media(max-width:767px){.namaz-timing .fasting-countdown-card{display:block;min-height:0;padding:22px!important}.namaz-timing .fasting-countdown-card h3{font-size:24px}.fasting-progress{min-width:0;margin-top:18px}}";
+        document.head.appendChild(style);
     }
 
     function ensureFastingCard(root) {
+        ensureRuntimeStyle();
         let card = document.querySelector("[data-fasting-card]");
         if (card) return card;
         card = document.createElement("div");
@@ -607,11 +599,28 @@ def _inject_prayer_runtime(html: str) -> str:
         if (spans[1]) startCountdown(spans[1], data, false);
     }
 
+    function renderHeadingDate(data) {
+        const dateText = [data.date, data.hijri_date].filter(Boolean).join(" · ");
+        const headingDate = document.querySelector("[data-prayer-heading-date]");
+        if (headingDate) headingDate.textContent = dateText || fallbackData.date;
+    }
+
+    function renderHeaderSunTimes(data) {
+        const sunTimes = data.sun_times || (data.fasting && data.fasting.sun_times) || fallbackData.sun_times;
+        document.querySelectorAll(".content-header h4").forEach(function (title) {
+            const label = normalizeLabel(title.textContent);
+            const time = label.indexOf("sunriseat") !== -1 ? sunTimes.Sunrise : label.indexOf("sunsetat") !== -1 ? sunTimes.Sunset : "";
+            const value = title.querySelector("b");
+            if (value && time) value.textContent = ": " + time;
+        });
+    }
+
     function renderMeta(root, data) {
-        const meta = ensureMeta(root);
-        meta.querySelector("[data-prayer-date]").textContent = [data.date, data.hijri_date].filter(Boolean).join(" · ");
-        meta.querySelector("[data-current-prayer]").textContent = data.current_prayer ? "Current: " + data.current_prayer : "";
-        startCountdown(meta.querySelector("[data-prayer-countdown]"), data, true);
+        const meta = document.querySelector(".prayer-live-meta");
+        if (meta) meta.remove();
+        renderHeadingDate(data);
+        renderHeaderSunTimes(data);
+        ensureRuntimeStyle();
     }
 
     function formatCountdown(diff, includeSeconds) {
@@ -694,14 +703,17 @@ def _inject_prayer_runtime(html: str) -> str:
     }
 
     function render(data) {
+        data = data || fallbackData;
         const root = document.querySelector(".namaz-timing");
+        renderHeadingDate(data);
+        renderHeaderSunTimes(data);
         if (!root && !document.querySelector(".namaz-timing-schedule")) return;
-        renderPrayerCards(data || fallbackData);
-        renderScheduleTable(data || fallbackData);
-        renderHeroSchedule(data || fallbackData);
+        renderPrayerCards(data);
+        renderScheduleTable(data);
+        renderHeroSchedule(data);
         if (root) {
-            renderMeta(root, data || fallbackData);
-            renderFastingCard(root, data || fallbackData);
+            renderMeta(root, data);
+            renderFastingCard(root, data);
         }
     }
 

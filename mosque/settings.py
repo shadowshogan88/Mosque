@@ -165,5 +165,6 @@ CACHES = {
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/account/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

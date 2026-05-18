@@ -1,0 +1,14 @@
+{% extends "account/base.html" %}
+
+{% block title %}Saved Events{% endblock %}
+
+{% block content %}
+<div class="top"><div><h1>Saved Events</h1><p class="muted">Published events available to you.</p></div></div>
+<div class="grid">
+    {% for event in events %}
+        <div class="card"><h2>{{ event.title }}</h2><p class="muted">{{ event.start_at|date:"M d, Y" }}</p><p>{{ event.description|truncatewords:24 }}</p></div>
+    {% empty %}
+        <div class="card"><p class="muted">No events available.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

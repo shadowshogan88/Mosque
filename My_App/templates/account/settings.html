@@ -1,0 +1,11 @@
+{% extends "account/base.html" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="top"><div><h1>Settings</h1><p class="muted">Account settings area prepared for future updates.</p></div></div>
+<div class="card">
+    <p>Password and notification preferences can be added here.</p>
+    <a class="btn" href="{% url 'password_change' %}">Change Password</a>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "account/base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="top"><div><h1>Notifications</h1><p class="muted">Updates from the mosque.</p></div></div>
+<div class="grid">
+    {% for notification in notifications %}
+        <div class="card"><h2>{{ notification.title }}</h2><p>{{ notification.message }}</p></div>
+    {% empty %}
+        <div class="card"><p class="muted">No notifications.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "account/base.html" %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="top"><div><h1>Profile</h1><p class="muted">Your account information.</p></div></div>
+<div class="card">
+    <p><strong>Name:</strong> {{ request.user.get_full_name|default:request.user.username }}</p>
+    <p><strong>Username:</strong> {{ request.user.username }}</p>
+    <p><strong>Email:</strong> {{ request.user.email|default:"Not added" }}</p>
+    <p><strong>Role:</strong> {% if request.user.is_staff %}Admin{% else %}User{% endif %}</p>
+</div>
+{% endblock %}
